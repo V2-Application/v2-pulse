@@ -1,0 +1,305 @@
+{
+ "code": "wm_ptl_wave_status",
+ "name": "DO vs Scanning - picking dashboard - PTL",
+ "description": "PTL picking status from Snowflake, refreshed 06:30 / 12:30. PTL-FRESH / PTL-GRT = SAP ZWM_WAVE_ZONE (ETYPE PTL / GRT, open waves; DONE = picked with TO or GRT bin-close DC_BINC). PTL-BIN TO BIN: DONE = picked ZGRT_BINPICK lines at the source bin; PENDING = LQUA storage type V06 stock (VERME) whose bin = picklist / TO no in ZGRT_BINPICK (shown as storage type V06, bin = picklist no). Location = bin prefix. Filter by wave year / month / date for recent work.",
+ "source_object": "V2RETAIL.PULSE.V_WM_PTL_WAVE_STATUS_DEST",
+ "dimensions": [
+  {
+   "col": "PTL_TYPE",
+   "key": "ptl_type",
+   "type": "text",
+   "group": "Parameter",
+   "label": "PTL type"
+  },
+  {
+   "col": "DC",
+   "key": "dc",
+   "type": "text",
+   "group": "Parameter",
+   "label": "RDC"
+  },
+  {
+   "col": "STORAGE_TYPE_NM",
+   "key": "stype",
+   "type": "text",
+   "group": "Parameter",
+   "label": "Storage type"
+  },
+  {
+   "col": "LOCATION",
+   "key": "loc",
+   "type": "text",
+   "group": "Parameter",
+   "label": "Location"
+  },
+  {
+   "col": "ZONE",
+   "key": "zone",
+   "type": "text",
+   "group": "Parameter",
+   "label": "Zone"
+  },
+  {
+   "col": "BIN_STATUS",
+   "key": "status",
+   "type": "text",
+   "group": "Parameter",
+   "label": "Bin status"
+  },
+  {
+   "col": "BIN",
+   "key": "bin",
+   "type": "text",
+   "group": "Bin",
+   "label": "Bin"
+  },
+  {
+   "col": "WAVE",
+   "key": "wave",
+   "type": "text",
+   "group": "Wave",
+   "label": "Wave / picklist no"
+  },
+  {
+   "col": "WAVE_DAY",
+   "key": "wave_day",
+   "type": "text",
+   "group": "Time",
+   "label": "Wave date"
+  },
+  {
+   "col": "WAVE_YEAR",
+   "key": "wave_year",
+   "type": "text",
+   "group": "Time",
+   "label": "Wave year"
+  },
+  {
+   "col": "WAVE_MONTH",
+   "key": "wave_month",
+   "type": "text",
+   "group": "Time",
+   "label": "Wave month"
+  },
+  {
+   "col": "CRATE",
+   "key": "crate",
+   "type": "text",
+   "group": "Bin",
+   "label": "Crate"
+  },
+  {
+   "col": "FINAL_DEST",
+   "key": "final_dest",
+   "type": "text",
+   "group": "Bin",
+   "label": "Final destination (first 3 stores)"
+  },
+  {
+   "col": "FINAL_DEST_ALL",
+   "key": "final_dest_all",
+   "type": "text",
+   "group": "Bin",
+   "label": "Final destination (all stores)"
+  },
+  {
+   "col": "STORAGE_TYPE",
+   "key": "stype_cd",
+   "type": "text",
+   "group": "Bin",
+   "label": "Storage type"
+  },
+  {
+   "col": "ROW_SRC",
+   "key": "row_src",
+   "type": "text",
+   "group": "Source",
+   "label": "Row source"
+  },
+  {
+   "col": "FLOW_STEP",
+   "key": "flow_step",
+   "type": "text",
+   "group": "Process",
+   "label": "Process step (storage type)"
+  },
+  {
+   "col": "FLOW_NEXT",
+   "key": "flow_next",
+   "type": "text",
+   "group": "Process",
+   "label": "Next action"
+  },
+  {
+   "col": "FLOW_TYPE",
+   "key": "flow_type",
+   "type": "text",
+   "group": "Process",
+   "label": "Process (PTL type)"
+  },
+  {
+   "col": "FLOW_AGE_BUCKET",
+   "key": "flow_age_bucket",
+   "type": "text",
+   "group": "Process",
+   "label": "Aging bucket (last movement)"
+  }
+ ],
+ "measures": [
+  {
+   "agg": "sum",
+   "col": "QTY_BGT",
+   "key": "bgt",
+   "label": "Qty BGT",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "QTY_DONE",
+   "key": "done",
+   "label": "Qty DONE",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "QTY_PENDING",
+   "key": "pend",
+   "label": "Qty PENDING",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "QTY_SHORT",
+   "key": "sht",
+   "label": "Qty SHORT",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "ratio",
+   "col": null,
+   "den": "bgt",
+   "key": "donep",
+   "num": "done",
+   "label": "DONE %",
+   "format": "pct",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "ratio",
+   "col": null,
+   "den": "bgt",
+   "key": "pendp",
+   "num": "pend",
+   "label": "PENDING %",
+   "format": "pct",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "count_distinct",
+   "col": "BIN",
+   "key": "bins",
+   "label": "Bins",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "count_distinct",
+   "col": "WAVE",
+   "key": "waves",
+   "label": "Waves / picklists",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "ARTICLES",
+   "key": "arts",
+   "label": "Article lines",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "max",
+   "col": "LAST_REFRESHED",
+   "key": "refreshed_at",
+   "label": "Last refreshed",
+   "format": "num",
+   "time_agg": "last"
+  },
+  {
+   "agg": "count_distinct",
+   "col": "BIN_DONE_KEY",
+   "key": "bins_done",
+   "label": "Bins DONE",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "count_distinct",
+   "col": "BIN_PEND_KEY",
+   "key": "bins_pend",
+   "label": "Bins PENDING",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "max",
+   "col": "PEND_AGE_DAYS",
+   "key": "pend_age",
+   "label": "Bin aging (days)",
+   "format": "num",
+   "time_agg": "last"
+  },
+  {
+   "agg": "sum",
+   "col": "FLOW_QTY",
+   "key": "flow_qty",
+   "label": "Qty to process",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "count_distinct",
+   "col": "FLOW_BIN_KEY",
+   "key": "flow_bins",
+   "label": "Bins / HU",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "max",
+   "col": "FLOW_AGE_DAYS",
+   "key": "flow_age_max",
+   "label": "Max aging (days)",
+   "format": "num"
+  },
+  {
+   "agg": "sum",
+   "col": "FLOW_QTY_AGE",
+   "key": "flow_qty_age",
+   "label": "Qty x aging days",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "ratio",
+   "den": "flow_qty",
+   "key": "flow_age_avg",
+   "num": "flow_qty_age",
+   "label": "Avg aging (days, qty wtd)",
+   "format": "num"
+  }
+ ],
+ "snapshot_dim": null,
+ "scope_column": null,
+ "refresh_note": "PTL picking status from Snowflake, refreshed 06:30 / 12:30. PTL-FRESH / PTL-GRT = SAP ZWM_WAVE_ZONE (ETYPE PTL / GRT, open waves; DONE = picked with TO or GRT bin-close DC_BINC). PTL-BIN TO BIN: DONE = picked ZGRT_BINPICK lines at the source bin; PENDING = LQUA storage type V06 stock (VERME) whose bin = picklist / TO no in ZGRT_BINPICK (shown as storage type V06, bin = picklist no). Location = bin prefix. Filter by wave year / month / date for recent work.",
+ "status": "live",
+ "audience_roles": [],
+ "cache_seconds": 900,
+ "updated_at": "2026-12-31 04:51:05.041527+00:00",
+ "updated_by": "c2afc248-5475-4f60-ac5e-6f18d40e605c"
+}
