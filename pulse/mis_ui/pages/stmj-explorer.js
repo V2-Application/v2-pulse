@@ -730,7 +730,7 @@
     // what is saved of the pick (browser and presets): null = the newest run, whichever that is when it opens
     function pickKept() { return PICK && PICK.follow && pickVals().length === 1 && st.pick === PICK.default ? null : st.pick; }
     function pickVals() { return PICK && PICK.multi && st.picks && st.picks.length ? st.picks.slice() : [st.pick]; }
-    function pickLabel() { var v = pickVals(); return v.length === 1 ? PICKOPT[v[0]] : v.length + " sessions (" + v.map(function (x) { return String(PICKOPT[x]).split(" ")[0]; }).join(", ") + ")"; }
+    function pickLabel() { var v = pickVals(); return v.length === 1 ? PICKOPT[v[0]] : v.length + " " + (PICK.noun || "session") + "s (" + v.map(function (x) { return String(PICKOPT[x]).split(" ")[0]; }).join(", ") + ")"; }
     function F(f) { var o = Object.assign({}, f || st.filters); if (PICK) o[PICK.key] = pickVals(); return o; }
     if (!st.levels.length) st.levels = meta.presets.store.filter(function (k) { return LV[k]; });
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
@@ -2475,9 +2475,9 @@
           PICK.options.forEach(function (o, i) {
             var cb = el("input", { type: "checkbox" }); cb.checked = !!tick[o.value];
             cb.addEventListener("change", function () { if (cb.checked) tick[o.value] = 1; else delete tick[o.value]; });
-            list.appendChild(el("label", { style: { display: "flex", gap: "8px", alignItems: "center", padding: "3px 2px", cursor: "pointer" } }, [cb, el("span", { text: o.label + (i === 0 && !/latest/i.test(o.label) ? "  (latest)" : "") })]));
+            list.appendChild(el("label", { style: { display: "flex", gap: "8px", alignItems: "center", padding: "3px 2px", cursor: "pointer" } }, [cb, el("span", { text: o.label + (i === 0 && !/latest/i.test(o.label) ? "  (" + (PICK.first || "latest") + ")" : "") })]));
           });
-          var latest = el("button", { type: "button", "class": "btn sm ghost", text: "Latest only" }), all = el("button", { type: "button", "class": "btn sm ghost", text: "All" }), ok = el("button", { type: "button", "class": "btn sm primary", text: "Apply" });
+          var latest = el("button", { type: "button", "class": "btn sm ghost", text: PICK.first ? PICK.first.charAt(0).toUpperCase() + PICK.first.slice(1) + " only" : "Latest only" }), all = el("button", { type: "button", "class": "btn sm ghost", text: "All" }), ok = el("button", { type: "button", "class": "btn sm primary", text: "Apply" });
           latest.addEventListener("click", function () { [].forEach.call(list.querySelectorAll("input"), function (x, i) { x.checked = i === 0; }); tick = {}; tick[PICK.options[0].value] = 1; });
           all.addEventListener("click", function () { [].forEach.call(list.querySelectorAll("input"), function (x) { x.checked = true; }); PICK.options.forEach(function (o) { tick[o.value] = 1; }); });
           ok.addEventListener("click", function () {
@@ -2486,7 +2486,7 @@
             st.picks = v; st.pick = v[0]; st.focus = []; st.page = 1; M.closePop();
             persist(); drawHier(); drawPath(); drawSlicers(); drawChips(); refresh();
           });
-          M.popover(mb, [el("div", { "class": "pop-b" }, [el("b", { text: PICK.label + "s" }), el("div", { "class": "muted small", style: { margin: "2px 0 6px" }, text: "Tick one or more - the rows of every ticked session show together (REPORT DATE tells them apart)." }), list,
+          M.popover(mb, [el("div", { "class": "pop-b" }, [el("b", { text: PICK.label + "s" }), el("div", { "class": "muted small", style: { margin: "2px 0 6px" }, text: PICK.noun ? "Tick one or more - the rows of every ticked " + PICK.noun + " show together." : "Tick one or more - the rows of every ticked session show together (REPORT DATE tells them apart)." }), list,
             el("div", { style: { display: "flex", gap: "6px", justifyContent: "flex-end", marginTop: "8px" } }, [latest, all, ok])])]);
         });
         tpBox.appendChild(el("label", { "class": "f" }, [PICK.label, mb]));
@@ -4555,6 +4555,7 @@
       var all = dimCols().concat(COLS.filter(function (c) { return c.l || !c.blank; })).map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      if (P.forceHid) { var fhx = P.forceHid() || {}; all = all.filter(function (c) { return !fhx[c.k]; }); }   // 31-Dec-2026: a column the report always hides is not offered
       placeAfter(all);
       var frz = all.filter(function (c) { return st.frozen[c.k]; }); all = frz.concat(all.filter(function (c) { return !st.frozen[c.k]; }));
       all.forEach(function (c) { var g = groupOf(c.k); c._sh = g >= 0 ? String(GRPS[g].name) : (c.gb ? "Drill path (rows)" : "Other columns"); });
@@ -4599,7 +4600,8 @@
       if (everyone) ok.className = "btn";
       cancel.addEventListener("click", function () { dlg.close(); });
       function applyVis() {
-        if (!COLS.some(function (c) { return vis[c.k]; })) { M.toast("Keep at least one value column ticked.", "bad"); return -1; }
+        // 31-Dec-2026 (PROJECT TRACKER: "when i selecting s no column and apply, why this error"): P.noValues = a text-only sheet with no value column - any one column will do
+        if (P.noValues ? !all.some(function (c) { return vis[c.k]; }) : !COLS.some(function (c) { return vis[c.k]; })) { M.toast(P.noValues ? "Keep at least one column ticked." : "Keep at least one value column ticked.", "bad"); return -1; }
         var n = 0;
         all.forEach(function (c) { if (lock(c)) return; if (vis[c.k]) delete st.hid[c.k]; else { st.hid[c.k] = 1; n++; if (st.sort === c.k) st.sort = null; delete st.cf[c.k]; } });
         return n;
@@ -9131,6 +9133,7 @@
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 360; P.headLines = 3; P.clampLines = 2;
     P.alwaysDetail = true; P.dimLabels = true;
+    P.noValues = true; P.forceHid = function () { return { m_N: 1 }; };   // the sheet has no value column: the ROWS count (1 a row) stays hidden
     register("pln-prj-tracker", P);
   })();
 

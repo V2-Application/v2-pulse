@@ -29,7 +29,7 @@ from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
 from . import mis_alc_co_art as coart
 from . import mis_alc_co_var_art as covar
-from . import mis_alc_st_art as starts
+from . import mis_alc_st_art as starts, mis_mth_stk_sale as mthss
 from . import mis_alc_rollup as rollup
 from . import mis_dc_grid as dcgrid
 from . import mis_mrdc_mj as mrdc
@@ -91,7 +91,7 @@ def registered(refresh=False) -> dict:
         return val
 
 
-STACKED = {m.NAME: m for m in (stgrid, stmjgrid, dcgrid, coart, covar, *rollup.REPORTS, *starts.REPORTS)}   # 28-Dec-2026: ST-GRID-, ST-MJ-GRID- and DC-GRID-REPORT, reports of several tables; 30-Dec: ALC-CO-ART- and ALC-CO-VAR-ART-REPORT
+STACKED = {m.NAME: m for m in (stgrid, stmjgrid, dcgrid, coart, covar, *rollup.REPORTS, *starts.REPORTS, mthss)}   # 28-Dec-2026: ST-GRID-, ST-MJ-GRID- and DC-GRID-REPORT, reports of several tables; 30-Dec: ALC-CO-ART- and ALC-CO-VAR-ART-REPORT
 OWN = {n: {"type": "Report", "added_at": ""} for n in STACKED}
 
 
